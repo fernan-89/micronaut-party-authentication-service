@@ -1,9 +1,9 @@
 package com.thinklab.application.usecase;
 
+import com.thinklab.kit.test.Containers;
 import com.thinklab.domain.model.User;
 import com.thinklab.domain.model.User.UserRole;
 import com.thinklab.domain.repository.UserRepository;
-import com.thinklab.infrastructure.adapter.out.mongo.Infrastructure;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import io.micronaut.test.support.TestPropertyProvider;
 import jakarta.inject.Inject;
@@ -29,9 +29,9 @@ class UserCreationRollbackIT implements TestPropertyProvider {
     @Override
     public Map<String, String> getProperties() {
         return Map.of(
-                "mongodb.uri", Infrastructure.mongoUri("party_auth_rollback_it"),
+                "mongodb.uri", Containers.mongoUri("party_auth_rollback_it"),
                 "thinklab.events.enabled", "true",
-                "thinklab.events.nats-url", Infrastructure.natsUrl(),
+                "thinklab.events.nats-url", Containers.natsUrl(),
                 "it.outbox.fail", "true");
     }
 

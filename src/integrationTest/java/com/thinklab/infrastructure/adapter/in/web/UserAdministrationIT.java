@@ -1,8 +1,8 @@
 package com.thinklab.infrastructure.adapter.in.web;
 
+import com.thinklab.kit.test.Containers;
 import com.thinklab.domain.model.User.UserStatus;
 import com.thinklab.domain.repository.UserRepository;
-import com.thinklab.infrastructure.adapter.out.mongo.Infrastructure;
 import com.thinklab.kit.domain.HashServicePort;
 import com.thinklab.kit.hash.HashServiceAdapter;
 import com.thinklab.kit.security.JwtSigner;
@@ -45,7 +45,7 @@ class UserAdministrationIT implements TestPropertyProvider {
     @Override
     public Map<String, String> getProperties() {
         return Map.of(
-                "mongodb.uri", Infrastructure.mongoUri("party_auth_administration_it"),
+                "mongodb.uri", Containers.mongoUri("party_auth_administration_it"),
                 "thinklab.security.enabled", "true");
     }
 

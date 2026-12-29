@@ -1,5 +1,6 @@
 package com.thinklab.infrastructure.adapter.out.mongo;
 
+import com.thinklab.kit.test.Containers;
 import com.mongodb.reactivestreams.client.MongoClient;
 import com.thinklab.domain.model.RefreshTokenRecord;
 import com.thinklab.domain.model.User;
@@ -47,7 +48,7 @@ class AuthenticationPersistenceIT implements TestPropertyProvider {
 
     @Override
     public Map<String, String> getProperties() {
-        return Map.of("mongodb.uri", Infrastructure.mongoUri(DATABASE));
+        return Map.of("mongodb.uri", Containers.mongoUri(DATABASE));
     }
 
     @Inject
