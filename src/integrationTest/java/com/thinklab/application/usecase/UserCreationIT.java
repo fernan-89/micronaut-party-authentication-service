@@ -1,11 +1,11 @@
 package com.thinklab.application.usecase;
 
+import com.thinklab.kit.test.Containers;
 import com.mongodb.client.model.Filters;
 import com.mongodb.reactivestreams.client.MongoClient;
 import com.thinklab.domain.model.User;
 import com.thinklab.domain.model.User.UserRole;
 import com.thinklab.domain.repository.UserRepository;
-import com.thinklab.infrastructure.adapter.out.mongo.Infrastructure;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import io.micronaut.test.support.TestPropertyProvider;
 import jakarta.inject.Inject;
@@ -39,9 +39,9 @@ class UserCreationIT implements TestPropertyProvider {
     @Override
     public Map<String, String> getProperties() {
         return Map.of(
-                "mongodb.uri", Infrastructure.mongoUri(DATABASE),
+                "mongodb.uri", Containers.mongoUri(DATABASE),
                 "thinklab.events.enabled", "true",
-                "thinklab.events.nats-url", Infrastructure.natsUrl());
+                "thinklab.events.nats-url", Containers.natsUrl());
     }
 
     @Inject

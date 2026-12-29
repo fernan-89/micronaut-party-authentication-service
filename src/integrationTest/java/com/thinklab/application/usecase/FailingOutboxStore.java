@@ -31,4 +31,9 @@ class FailingOutboxStore implements OutboxStore {
     public Mono<Void> markPublished(UUID eventId) {
         return Mono.empty();
     }
+
+    @Override
+    public Mono<Void> markRefused(UUID eventId, String reason, boolean park) {
+        return Mono.empty();
+    }
 }
