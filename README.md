@@ -146,6 +146,12 @@ The integration suite (`src/integrationTest`, platform
 [ADR-025](https://github.com/fernan-89/micronaut-hash-token-registry-service/blob/master/docs/adr/025-integration-tests-with-testcontainers.md))
 runs the service against a real MongoDB replica set and NATS JetStream: user creation writing the user and its `user.initiated` outbox event atomically (and rolling both back when the append fails), users, credentials, refresh-token rotation under concurrency (exactly one winner), idempotent revocation under concurrency, and the declared indexes, including the unique ones on `tokenHash` and `sessionId`. Integration tests use `@MicronautTest(packages = "com.thinklab")`: without it Micronaut Data MongoDB stops mapping `@Id` to `_id` for entities outside the test's own package.
 
+## Shared code
+
+The RFC 7807 error answers (`GlobalExceptionHandler`) and the Hash Token Registry client come from
+`micronaut-thinklab-service-kit` (its ADR-006). The HTTP status of a business error is the last three digits of its
+code, so a new exception needs no mapping here.
+
 ## License
 
 Licensed under the [PolyForm Strict License 1.0.0](LICENSE): you may read and use this software for noncommercial purposes only. Modifying it, creating derivative works, redistributing it and any commercial use are not permitted without a separate written license. This software is not open source.

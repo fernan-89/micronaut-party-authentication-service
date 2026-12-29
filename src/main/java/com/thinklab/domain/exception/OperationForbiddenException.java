@@ -1,5 +1,7 @@
 package com.thinklab.domain.exception;
 
+import com.thinklab.kit.domain.BusinessException;
+
 /** The authenticated caller is not allowed to perform the operation on this resource. */
 public class OperationForbiddenException extends BusinessException {
 

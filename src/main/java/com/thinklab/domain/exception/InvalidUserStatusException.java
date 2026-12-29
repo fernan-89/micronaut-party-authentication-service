@@ -1,5 +1,7 @@
 package com.thinklab.domain.exception;
 
+import com.thinklab.kit.domain.BusinessException;
+
 /**
  * Domain Exception: Indicates an illegal or unpermitted lifecycle state transition attempt on a
  * {@link com.thinklab.domain.model.User}.
