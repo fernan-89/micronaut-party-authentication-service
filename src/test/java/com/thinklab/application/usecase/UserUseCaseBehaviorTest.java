@@ -58,7 +58,7 @@ class UserUseCaseBehaviorTest {
         when(userCreationWriter.createAndPublish(any(User.class))).thenAnswer(inv -> Mono.just(inv.getArgument(0)));
 
         StepVerifier.create(new InitiateUserUseCase(hashServicePort, userRepository, userCreationWriter)
-                        .execute(organisationId, new InitiateUserRequest("Grace Hopper", "grace@thinklab.com", UserRole.ADMIN)))
+                        .execute(organisationId, null, new InitiateUserRequest("Grace Hopper", "grace@thinklab.com", UserRole.ADMIN)))
                 .assertNext(res -> {
                     assertEquals(sovereign, res.id());
                     assertEquals(organisationId, res.organisationId());
@@ -78,7 +78,7 @@ class UserUseCaseBehaviorTest {
         when(userRepository.existsByOrganisationIdAndEmail(organisationId, "ada@thinklab.com")).thenReturn(Mono.just(true));
 
         StepVerifier.create(new InitiateUserUseCase(hashServicePort, userRepository, userCreationWriter)
-                        .execute(organisationId, new InitiateUserRequest("Ada", "ada@thinklab.com", UserRole.VIEWER)))
+                        .execute(organisationId, null, new InitiateUserRequest("Ada", "ada@thinklab.com", UserRole.VIEWER)))
                 .expectErrorSatisfies(error -> assertEquals("ERR-USR-00409", ((com.thinklab.kit.domain.BusinessException) error).getErrorCode()))
                 .verify();
 
@@ -93,7 +93,7 @@ class UserUseCaseBehaviorTest {
         when(hashServicePort.generateSovereignId(anyString())).thenReturn(Mono.error(new IllegalStateException("hash down")));
 
         StepVerifier.create(new InitiateUserUseCase(hashServicePort, userRepository, userCreationWriter)
-                        .execute(organisationId, new InitiateUserRequest("Ada", "ada@thinklab.com", UserRole.VIEWER)))
+                        .execute(organisationId, null, new InitiateUserRequest("Ada", "ada@thinklab.com", UserRole.VIEWER)))
                 .expectErrorMessage("hash down")
                 .verify();
 
@@ -116,7 +116,7 @@ class UserUseCaseBehaviorTest {
         when(userRepository.findById(userId, organisationId)).thenReturn(Mono.just(user));
         when(userRepository.updateBasicInfo(userId, "Ada L.", UserRole.ADMIN)).thenReturn(Mono.empty());
 
-        StepVerifier.create(new UpdateUserUseCase(userRepository).execute(userId, organisationId, new UpdateUserRequest("Ada L.", UserRole.ADMIN)))
+        StepVerifier.create(new UpdateUserUseCase(userRepository).execute(userId, organisationId, null, new UpdateUserRequest("Ada L.", UserRole.ADMIN)))
                 .verifyComplete();
 
         verify(userRepository).updateBasicInfo(userId, "Ada L.", UserRole.ADMIN);
@@ -127,7 +127,7 @@ class UserUseCaseBehaviorTest {
     void updateNotFound() {
         when(userRepository.findById(userId, organisationId)).thenReturn(Mono.empty());
 
-        StepVerifier.create(new UpdateUserUseCase(userRepository).execute(userId, organisationId, new UpdateUserRequest("x", UserRole.ADMIN)))
+        StepVerifier.create(new UpdateUserUseCase(userRepository).execute(userId, organisationId, null, new UpdateUserRequest("x", UserRole.ADMIN)))
                 .expectError(UserNotFoundException.class)
                 .verify();
 
@@ -140,7 +140,7 @@ class UserUseCaseBehaviorTest {
         user.deactivate();
         when(userRepository.findById(userId, organisationId)).thenReturn(Mono.just(user));
 
-        StepVerifier.create(new UpdateUserUseCase(userRepository).execute(userId, organisationId, new UpdateUserRequest("x", UserRole.ADMIN)))
+        StepVerifier.create(new UpdateUserUseCase(userRepository).execute(userId, organisationId, null, new UpdateUserRequest("x", UserRole.ADMIN)))
                 .expectError(InvalidUserStatusException.class)
                 .verify();
 
@@ -156,8 +156,8 @@ class UserUseCaseBehaviorTest {
         when(userRepository.updateStatus(userId, UserStatus.DEACTIVATED)).thenReturn(Mono.empty());
         ControlUserUseCase useCase = new ControlUserUseCase(userRepository, noopRevoker());
 
-        StepVerifier.create(useCase.execute(userId, organisationId, ControlUserUseCase.Action.SUSPEND)).verifyComplete();
-        StepVerifier.create(useCase.execute(userId, organisationId, ControlUserUseCase.Action.DEACTIVATE)).verifyComplete();
+        StepVerifier.create(useCase.execute(userId, organisationId, null, ControlUserUseCase.Action.SUSPEND)).verifyComplete();
+        StepVerifier.create(useCase.execute(userId, organisationId, null, ControlUserUseCase.Action.DEACTIVATE)).verifyComplete();
 
         verify(userRepository).updateStatus(userId, UserStatus.SUSPENDED);
         verify(userRepository).updateStatus(userId, UserStatus.DEACTIVATED);
@@ -168,7 +168,7 @@ class UserUseCaseBehaviorTest {
     void controlNotFound() {
         when(userRepository.findById(userId, organisationId)).thenReturn(Mono.empty());
 
-        StepVerifier.create(new ControlUserUseCase(userRepository, noopRevoker()).execute(userId, organisationId, ControlUserUseCase.Action.ACTIVATE))
+        StepVerifier.create(new ControlUserUseCase(userRepository, noopRevoker()).execute(userId, organisationId, null, ControlUserUseCase.Action.ACTIVATE))
                 .expectError(UserNotFoundException.class)
                 .verify();
     }
@@ -178,7 +178,7 @@ class UserUseCaseBehaviorTest {
     void controlIllegalMoveNeverWrites() {
         when(userRepository.findById(userId, organisationId)).thenReturn(Mono.just(user));
 
-        StepVerifier.create(new ControlUserUseCase(userRepository, noopRevoker()).execute(userId, organisationId, ControlUserUseCase.Action.SUSPEND))
+        StepVerifier.create(new ControlUserUseCase(userRepository, noopRevoker()).execute(userId, organisationId, null, ControlUserUseCase.Action.SUSPEND))
                 .expectError(InvalidUserStatusException.class)
                 .verify();
 

@@ -2180,6 +2180,205 @@
           }
         }
       ]
+    },
+    {
+      "name": "06. Who Administers Users (ADR-024)",
+      "description": "With the security on, X-Role comes from the token and the value sent here is replaced. With it off, the header is honoured, which is what these requests use.",
+      "item": [
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 403 (only an administrator administers users)', () => pm.response.to.have.status(403));",
+                  "pm.test('error_code is ERR-USR-00403', () => pm.expect(pm.response.json().error_code).to.eql('ERR-USR-00403'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "01. Initiate as an Operator (403)",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              },
+              {
+                "key": "X-Executor",
+                "value": "{{executor}}"
+              },
+              {
+                "key": "X-Role",
+                "value": "OPERATOR"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "party-authentication",
+                "v1",
+                "initiate"
+              ],
+              "raw": "{{base_url}}/party-authentication/v1/initiate"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\": \"Grace Hopper\", \"email\": \"grace.{{$timestamp}}@thinklab.com\", \"role\": \"VIEWER\"}"
+            }
+          }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 403 (only an administrator administers users)', () => pm.response.to.have.status(403));",
+                  "pm.test('error_code is ERR-USR-00403', () => pm.expect(pm.response.json().error_code).to.eql('ERR-USR-00403'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "02. Update as an Operator (403)",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              },
+              {
+                "key": "X-Executor",
+                "value": "{{executor}}"
+              },
+              {
+                "key": "X-Role",
+                "value": "OPERATOR"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "party-authentication",
+                "v1",
+                "{{illegalTransitionUserId}}",
+                "update"
+              ],
+              "raw": "{{base_url}}/party-authentication/v1/{{illegalTransitionUserId}}/update"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\": \"Grace Hopper\", \"role\": \"VIEWER\"}"
+            }
+          }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 403 (only an administrator administers users)', () => pm.response.to.have.status(403));",
+                  "pm.test('error_code is ERR-USR-00403', () => pm.expect(pm.response.json().error_code).to.eql('ERR-USR-00403'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "03. Suspend as a Requester (403)",
+          "request": {
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              },
+              {
+                "key": "X-Executor",
+                "value": "{{executor}}"
+              },
+              {
+                "key": "X-Role",
+                "value": "REQUESTER"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "party-authentication",
+                "v1",
+                "{{illegalTransitionUserId}}",
+                "control",
+                "suspend"
+              ],
+              "raw": "{{base_url}}/party-authentication/v1/{{illegalTransitionUserId}}/control/suspend"
+            }
+          }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 403 (only an administrator administers users)', () => pm.response.to.have.status(403));",
+                  "pm.test('error_code is ERR-USR-00403', () => pm.expect(pm.response.json().error_code).to.eql('ERR-USR-00403'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "04. Deactivate as a Viewer (403)",
+          "request": {
+            "header": [
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              },
+              {
+                "key": "X-Executor",
+                "value": "{{executor}}"
+              },
+              {
+                "key": "X-Role",
+                "value": "VIEWER"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "party-authentication",
+                "v1",
+                "{{illegalTransitionUserId}}",
+                "control",
+                "deactivate"
+              ],
+              "raw": "{{base_url}}/party-authentication/v1/{{illegalTransitionUserId}}/control/deactivate"
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [

@@ -32,7 +32,7 @@ stack (Project Reactor, Micronaut Data MongoDB).
 
 ```text
 User { id, organisationId, fullName, email, role, status, createdAt, updatedAt }
-role:   ADMIN | OPERATOR | VIEWER
+role:   ADMIN | OPERATOR | VIEWER | REQUESTER
 status: PENDING | ACTIVE | SUSPENDED | DEACTIVATED
 ```
 
@@ -54,6 +54,9 @@ PENDING | ACTIVE | SUSPENDED -> DEACTIVATED (terminal, no exit, no DELETE)
 `X-Tenant-Id` (Organisation UUID) is mandatory on every route that takes a user (ADR-023: another tenant's user is a 404) and on `initiate` and the collection `retrieve`;
 `X-Executor` is mandatory on every mutation. There is no `DELETE`.
 
+`initiate`, `update` and the three `control` routes require the role `ADMIN` or `SERVICE` (ADR-024); any other role is a 403.
+With the security on, the role is the one of the bearer token, never one the client sends.
+
 | Behavior Qualifier | Method & Path |
 |---|---|
 | initiate | `POST /party-authentication/v1/initiate` |
@@ -68,7 +71,7 @@ PENDING | ACTIVE | SUSPENDED -> DEACTIVATED (terminal, no exit, no DELETE)
 |---|---|---|
 | `ERR-USR-00404` | 404 | User not found |
 | `ERR-USR-00401` | 401 | Invalid credentials (generic: unknown user, no password, wrong password or inactive user) |
-| `ERR-USR-00403` | 403 | Only an administrator or the user themselves may change a credential (ADR-020) |
+| `ERR-USR-00403` | 403 | The caller's role may not do this: only an administrator or a service creates or changes users (ADR-024); only those or the user themselves change a credential or revoke sessions (ADR-020) |
 | `ERR-USR-00409` | 409 | Duplicate email in the Organisation, or illegal/idempotent lifecycle transition |
 | `ERR-VALIDATION-00400` | 400 | Payload/header/identifier validation failure (including a malformed `X-Tenant-Id`) |
 | `ERR-INTERNAL-00500` | 500 | Unexpected technical failure |

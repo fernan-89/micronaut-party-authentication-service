@@ -19,6 +19,8 @@ import java.util.UUID;
  * persistence update — never a blind partial write. This mirrors the fix applied to the Party
  * Reference Data Directory's {@code ControlOrganisationUseCase} after its own E2E validation
  * surfaced the exact class of bug this pattern prevents.
+ *
+ * <p>Authorisation: an administrator or a service only (ADR-024), checked before anything is read.
  */
 @Singleton
 public class ControlUserUseCase {
@@ -34,10 +36,11 @@ public class ControlUserUseCase {
         this.sessionRevoker = sessionRevoker;
     }
 
-    public Mono<Void> execute(UUID id, UUID organisationId, Action action) {
+    public Mono<Void> execute(UUID id, UUID organisationId, String role, Action action) {
         log.info("[USE CASE] Controlling user lifecycle: {} for ID: {}", action, id);
 
-        return userRepository.findById(id, organisationId)
+        return UserAdministration.requireAdministrator(role)
+                .then(Mono.defer(() -> userRepository.findById(id, organisationId)))
                 .switchIfEmpty(Mono.error(new UserNotFoundException(id)))
                 .flatMap(user -> {
                     action.apply(user);

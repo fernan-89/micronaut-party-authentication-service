@@ -329,11 +329,11 @@ class SessionUseCasesTest {
         ControlUserUseCase control = new ControlUserUseCase(users, mockRevoker);
 
         when(users.findById(userId, tenant)).thenReturn(Mono.just(user(UserStatus.ACTIVE, UserRole.ADMIN)));
-        StepVerifier.create(control.execute(userId, tenant, ControlUserUseCase.Action.SUSPEND)).verifyComplete();
+        StepVerifier.create(control.execute(userId, tenant, null, ControlUserUseCase.Action.SUSPEND)).verifyComplete();
         when(users.findById(userId, tenant)).thenReturn(Mono.just(user(UserStatus.ACTIVE, UserRole.ADMIN)));
-        StepVerifier.create(control.execute(userId, tenant, ControlUserUseCase.Action.DEACTIVATE)).verifyComplete();
+        StepVerifier.create(control.execute(userId, tenant, null, ControlUserUseCase.Action.DEACTIVATE)).verifyComplete();
         when(users.findById(userId, tenant)).thenReturn(Mono.just(user(UserStatus.PENDING, UserRole.ADMIN)));
-        StepVerifier.create(control.execute(userId, tenant, ControlUserUseCase.Action.ACTIVATE)).verifyComplete();
+        StepVerifier.create(control.execute(userId, tenant, null, ControlUserUseCase.Action.ACTIVATE)).verifyComplete();
 
         verify(mockRevoker, times(2)).revokeAllOf(userId);
     }

@@ -18,6 +18,8 @@ import java.util.UUID;
  * persistence + outbox append is delegated to {@link UserCreationWriter} so it runs as a single atomic
  * write (kit ADR-003's 0.4.2 addendum); everything else here — duplicate check, the hash service call —
  * deliberately stays outside that transaction boundary.
+ *
+ * <p>Authorisation: an administrator or a service only (ADR-024), checked before anything is read.
  */
 @Singleton
 public class InitiateUserUseCase {
@@ -34,10 +36,11 @@ public class InitiateUserUseCase {
         this.userCreationWriter = userCreationWriter;
     }
 
-    public Mono<UserResponse> execute(UUID organisationId, InitiateUserRequest request) {
+    public Mono<UserResponse> execute(UUID organisationId, String role, InitiateUserRequest request) {
         log.info("[USE CASE] Initiating user creation for organisation: {} email: {}", organisationId, request.email());
 
-        return userRepository.existsByOrganisationIdAndEmail(organisationId, request.email())
+        return UserAdministration.requireAdministrator(role)
+                .then(Mono.defer(() -> userRepository.existsByOrganisationIdAndEmail(organisationId, request.email())))
                 .flatMap(exists -> {
                     if (Boolean.TRUE.equals(exists)) {
                         return Mono.error(new DuplicateUserException(
