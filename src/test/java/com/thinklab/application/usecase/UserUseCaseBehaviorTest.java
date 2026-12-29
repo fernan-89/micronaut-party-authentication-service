@@ -7,8 +7,8 @@ import com.thinklab.domain.exception.UserNotFoundException;
 import com.thinklab.domain.model.User;
 import com.thinklab.domain.model.User.UserRole;
 import com.thinklab.domain.model.User.UserStatus;
-import com.thinklab.domain.port.HashServicePort;
 import com.thinklab.domain.repository.UserRepository;
+import com.thinklab.kit.domain.HashServicePort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -79,7 +79,7 @@ class UserUseCaseBehaviorTest {
 
         StepVerifier.create(new InitiateUserUseCase(hashServicePort, userRepository, userCreationWriter)
                         .execute(organisationId, new InitiateUserRequest("Ada", "ada@thinklab.com", UserRole.VIEWER)))
-                .expectErrorSatisfies(error -> assertEquals("ERR-USR-00409", ((com.thinklab.domain.exception.BusinessException) error).getErrorCode()))
+                .expectErrorSatisfies(error -> assertEquals("ERR-USR-00409", ((com.thinklab.kit.domain.BusinessException) error).getErrorCode()))
                 .verify();
 
         verifyNoInteractions(hashServicePort);

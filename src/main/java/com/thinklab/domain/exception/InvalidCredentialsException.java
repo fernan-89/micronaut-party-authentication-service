@@ -1,5 +1,7 @@
 package com.thinklab.domain.exception;
 
+import com.thinklab.kit.domain.BusinessException;
+
 /** The supplied credentials could not be verified. Deliberately generic: it never says which part was wrong. */
 public class InvalidCredentialsException extends BusinessException {
 

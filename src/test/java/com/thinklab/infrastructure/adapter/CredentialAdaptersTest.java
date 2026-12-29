@@ -11,13 +11,13 @@ import com.thinklab.domain.model.User;
 import com.thinklab.domain.model.User.UserRole;
 import com.thinklab.domain.model.User.UserStatus;
 import com.thinklab.infrastructure.adapter.in.web.CredentialController;
-import com.thinklab.infrastructure.adapter.in.web.handler.GlobalExceptionHandler;
 import com.thinklab.infrastructure.adapter.out.mongo.entity.CredentialEntity;
 import com.thinklab.infrastructure.adapter.out.mongo.repository.CredentialMongoRepository;
 import com.thinklab.infrastructure.adapter.out.mongo.repository.CredentialRepositoryAdapter;
 import com.thinklab.infrastructure.adapter.out.mongo.repository.UserMongoRepository;
 import com.thinklab.infrastructure.adapter.out.mongo.repository.UserMongoRepositoryAdapter;
 import com.thinklab.infrastructure.adapter.out.mongo.entity.UserEntity;
+import com.thinklab.kit.web.GlobalExceptionHandler;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
@@ -29,6 +29,7 @@ import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -141,7 +142,7 @@ class CredentialAdaptersTest {
         when(request.getPath()).thenReturn("/party-authentication/v1/session/initiate");
         when(request.getAttribute("traceId", String.class)).thenReturn(Optional.empty());
         when(request.getHeaders()).thenReturn(headers);
-        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+        GlobalExceptionHandler handler = new GlobalExceptionHandler(List.of());
 
         HttpResponse<Map<String, Object>> unauthorised = handler.handle(request, new InvalidCredentialsException());
         HttpResponse<Map<String, Object>> forbidden = handler.handle(request, new OperationForbiddenException("no"));
