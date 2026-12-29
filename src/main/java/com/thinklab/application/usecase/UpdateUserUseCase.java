@@ -16,6 +16,8 @@ import java.util.UUID;
  * <p>Loads the aggregate first and lets the domain validate the mutation (a DEACTIVATED user is
  * terminal and cannot be edited) before issuing the granular persistence update — never a blind
  * partial write.
+ *
+ * <p>Authorisation: an administrator or a service only (ADR-024), checked before anything is read.
  */
 @Singleton
 public class UpdateUserUseCase {
@@ -28,10 +30,11 @@ public class UpdateUserUseCase {
         this.userRepository = userRepository;
     }
 
-    public Mono<Void> execute(UUID id, UUID organisationId, UpdateUserRequest request) {
+    public Mono<Void> execute(UUID id, UUID organisationId, String role, UpdateUserRequest request) {
         log.info("[USE CASE] Updating basic info for user ID: {}", id);
 
-        return userRepository.findById(id, organisationId)
+        return UserAdministration.requireAdministrator(role)
+                .then(Mono.defer(() -> userRepository.findById(id, organisationId)))
                 .switchIfEmpty(Mono.error(new UserNotFoundException(id)))
                 .flatMap(user -> {
                     user.updateProfile(request.fullName(), request.role());

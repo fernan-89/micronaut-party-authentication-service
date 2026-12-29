@@ -42,6 +42,8 @@ class UserControllerTest {
 
     private static final String EXECUTOR = "iam-admin";
 
+    private static final String ROLE = "ADMIN";
+
     @Mock private InitiateUserUseCase initiateUserUseCase;
     @Mock private RetrieveUserUseCase retrieveUserUseCase;
     @Mock private RetrieveUsersUseCase retrieveUsersUseCase;
@@ -66,9 +68,9 @@ class UserControllerTest {
     @DisplayName("initiate returns 201 Created and scopes the user to the tenant header")
     void initiate() {
         InitiateUserRequest request = new InitiateUserRequest("Ada Lovelace", "ada@thinklab.com", UserRole.OPERATOR);
-        when(initiateUserUseCase.execute(organisationId, request)).thenReturn(Mono.just(sample));
+        when(initiateUserUseCase.execute(organisationId, ROLE, request)).thenReturn(Mono.just(sample));
 
-        StepVerifier.create(controller.initiate(organisationId.toString(), EXECUTOR, request))
+        StepVerifier.create(controller.initiate(organisationId.toString(), EXECUTOR, ROLE, request))
                 .assertNext(response -> {
                     assertEquals(HttpStatus.CREATED, response.getStatus());
                     assertEquals(userId, response.body().id());
@@ -81,15 +83,15 @@ class UserControllerTest {
     void initiateMalformedTenant() {
         InitiateUserRequest request = new InitiateUserRequest("n", "e@e.com", UserRole.VIEWER);
 
-        assertThrows(IllegalArgumentException.class, () -> controller.initiate("not-a-uuid", EXECUTOR, request));
+        assertThrows(IllegalArgumentException.class, () -> controller.initiate("not-a-uuid", EXECUTOR, ROLE, request));
     }
 
     @Test
     @DisplayName("initiate propagates a domain error from the use case")
     void initiatePropagatesError() {
-        when(initiateUserUseCase.execute(any(), any())).thenReturn(Mono.error(new UserNotFoundException("boom")));
+        when(initiateUserUseCase.execute(any(), any(), any())).thenReturn(Mono.error(new UserNotFoundException("boom")));
 
-        StepVerifier.create(controller.initiate(organisationId.toString(), EXECUTOR, new InitiateUserRequest("n", "e@e.com", UserRole.VIEWER)))
+        StepVerifier.create(controller.initiate(organisationId.toString(), EXECUTOR, ROLE, new InitiateUserRequest("n", "e@e.com", UserRole.VIEWER)))
                 .expectError(UserNotFoundException.class)
                 .verify();
     }
@@ -135,9 +137,9 @@ class UserControllerTest {
     @DisplayName("update returns 204 No Content")
     void update() {
         UpdateUserRequest request = new UpdateUserRequest("Ada L.", UserRole.ADMIN);
-        when(updateUserUseCase.execute(userId, UUID.fromString(TENANT), request)).thenReturn(Mono.empty());
+        when(updateUserUseCase.execute(userId, UUID.fromString(TENANT), ROLE, request)).thenReturn(Mono.empty());
 
-        StepVerifier.create(controller.update(userId, TENANT, EXECUTOR, request))
+        StepVerifier.create(controller.update(userId, TENANT, EXECUTOR, ROLE, request))
                 .assertNext(response -> assertEquals(HttpStatus.NO_CONTENT, response.getStatus()))
                 .verifyComplete();
     }
@@ -145,26 +147,26 @@ class UserControllerTest {
     @Test
     @DisplayName("each control endpoint dispatches its action and returns 204")
     void controlEndpoints() {
-        when(controlUserUseCase.execute(eq(userId), eq(UUID.fromString(TENANT)), any(ControlUserUseCase.Action.class))).thenReturn(Mono.empty());
+        when(controlUserUseCase.execute(eq(userId), eq(UUID.fromString(TENANT)), eq(ROLE), any(ControlUserUseCase.Action.class))).thenReturn(Mono.empty());
 
-        StepVerifier.create(controller.controlActivate(userId, TENANT, EXECUTOR))
+        StepVerifier.create(controller.controlActivate(userId, TENANT, EXECUTOR, ROLE))
                 .assertNext(r -> assertEquals(HttpStatus.NO_CONTENT, r.getStatus())).verifyComplete();
-        StepVerifier.create(controller.controlSuspend(userId, TENANT, EXECUTOR))
+        StepVerifier.create(controller.controlSuspend(userId, TENANT, EXECUTOR, ROLE))
                 .assertNext(r -> assertEquals(HttpStatus.NO_CONTENT, r.getStatus())).verifyComplete();
-        StepVerifier.create(controller.controlDeactivate(userId, TENANT, EXECUTOR))
+        StepVerifier.create(controller.controlDeactivate(userId, TENANT, EXECUTOR, ROLE))
                 .assertNext(r -> assertEquals(HttpStatus.NO_CONTENT, r.getStatus())).verifyComplete();
 
-        verify(controlUserUseCase).execute(userId, UUID.fromString(TENANT), ControlUserUseCase.Action.ACTIVATE);
-        verify(controlUserUseCase).execute(userId, UUID.fromString(TENANT), ControlUserUseCase.Action.SUSPEND);
-        verify(controlUserUseCase).execute(userId, UUID.fromString(TENANT), ControlUserUseCase.Action.DEACTIVATE);
+        verify(controlUserUseCase).execute(userId, UUID.fromString(TENANT), ROLE, ControlUserUseCase.Action.ACTIVATE);
+        verify(controlUserUseCase).execute(userId, UUID.fromString(TENANT), ROLE, ControlUserUseCase.Action.SUSPEND);
+        verify(controlUserUseCase).execute(userId, UUID.fromString(TENANT), ROLE, ControlUserUseCase.Action.DEACTIVATE);
     }
 
     @Test
     @DisplayName("a control endpoint surfaces an illegal transition")
     void controlIllegal() {
-        when(controlUserUseCase.execute(userId, UUID.fromString(TENANT), ControlUserUseCase.Action.SUSPEND))
+        when(controlUserUseCase.execute(userId, UUID.fromString(TENANT), ROLE, ControlUserUseCase.Action.SUSPEND))
                 .thenReturn(Mono.error(new InvalidUserStatusException("illegal")));
 
-        StepVerifier.create(controller.controlSuspend(userId, TENANT, EXECUTOR)).expectError(InvalidUserStatusException.class).verify();
+        StepVerifier.create(controller.controlSuspend(userId, TENANT, EXECUTOR, ROLE)).expectError(InvalidUserStatusException.class).verify();
     }
 }

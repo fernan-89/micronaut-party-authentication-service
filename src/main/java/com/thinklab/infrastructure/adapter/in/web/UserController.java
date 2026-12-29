@@ -47,6 +47,7 @@ public class UserController {
     private static final Logger log = LoggerFactory.getLogger(UserController.class);
     private static final String TENANT_HEADER = "X-Tenant-Id";
     private static final String EXECUTOR_HEADER = "X-Executor";
+    private static final String ROLE_HEADER = "X-Role";
 
     private final InitiateUserUseCase initiateUserUseCase;
     private final RetrieveUserUseCase retrieveUserUseCase;
@@ -73,11 +74,12 @@ public class UserController {
     public Mono<HttpResponse<UserResponse>> initiate(
             @Header(TENANT_HEADER) @NotBlank String tenantId,
             @Header(EXECUTOR_HEADER) @NotBlank String executor,
+            @Header(ROLE_HEADER) @Nullable String role,
             @Body @Valid InitiateUserRequest request
     ) {
         log.info("[ACTION: INITIATE_USER] [EXECUTOR: {}] Received request to create user for organisation: {} email: {}", executor, tenantId, request.email());
 
-        return initiateUserUseCase.execute(UUID.fromString(tenantId), request)
+        return initiateUserUseCase.execute(UUID.fromString(tenantId), role, request)
                 .map(HttpResponse::created);
     }
 
@@ -105,34 +107,35 @@ public class UserController {
     public Mono<HttpResponse<Void>> update(
             @PathVariable UUID id, @Header(TENANT_HEADER) @NotBlank String tenantId,
             @Header(EXECUTOR_HEADER) @NotBlank String executor,
+            @Header(ROLE_HEADER) @Nullable String role,
             @Body @Valid UpdateUserRequest request
     ) {
         log.info("[ACTION: UPDATE_USER] [EXECUTOR: {}] Received request to update user info for ID: {}", executor, id);
 
-        return updateUserUseCase.execute(id, UUID.fromString(tenantId), request).thenReturn(HttpResponse.noContent());
+        return updateUserUseCase.execute(id, UUID.fromString(tenantId), role, request).thenReturn(HttpResponse.noContent());
     }
 
     /** Behavior Qualifier: {@code control/activate}. */
     @Put("/{id}/control/activate")
-    public Mono<HttpResponse<Void>> controlActivate(@PathVariable UUID id, @Header(TENANT_HEADER) @NotBlank String tenantId, @Header(EXECUTOR_HEADER) @NotBlank String executor) {
+    public Mono<HttpResponse<Void>> controlActivate(@PathVariable UUID id, @Header(TENANT_HEADER) @NotBlank String tenantId, @Header(EXECUTOR_HEADER) @NotBlank String executor, @Header(ROLE_HEADER) @Nullable String role) {
         log.info("[ACTION: CONTROL_USER] [EXECUTOR: {}] activate for ID: {}", executor, id);
 
-        return controlUserUseCase.execute(id, UUID.fromString(tenantId), ControlUserUseCase.Action.ACTIVATE).thenReturn(HttpResponse.noContent());
+        return controlUserUseCase.execute(id, UUID.fromString(tenantId), role, ControlUserUseCase.Action.ACTIVATE).thenReturn(HttpResponse.noContent());
     }
 
     /** Behavior Qualifier: {@code control/suspend}. */
     @Put("/{id}/control/suspend")
-    public Mono<HttpResponse<Void>> controlSuspend(@PathVariable UUID id, @Header(TENANT_HEADER) @NotBlank String tenantId, @Header(EXECUTOR_HEADER) @NotBlank String executor) {
+    public Mono<HttpResponse<Void>> controlSuspend(@PathVariable UUID id, @Header(TENANT_HEADER) @NotBlank String tenantId, @Header(EXECUTOR_HEADER) @NotBlank String executor, @Header(ROLE_HEADER) @Nullable String role) {
         log.info("[ACTION: CONTROL_USER] [EXECUTOR: {}] suspend for ID: {}", executor, id);
 
-        return controlUserUseCase.execute(id, UUID.fromString(tenantId), ControlUserUseCase.Action.SUSPEND).thenReturn(HttpResponse.noContent());
+        return controlUserUseCase.execute(id, UUID.fromString(tenantId), role, ControlUserUseCase.Action.SUSPEND).thenReturn(HttpResponse.noContent());
     }
 
     /** Behavior Qualifier: {@code control/deactivate}. Terminal, soft — no physical DELETE exists. */
     @Put("/{id}/control/deactivate")
-    public Mono<HttpResponse<Void>> controlDeactivate(@PathVariable UUID id, @Header(TENANT_HEADER) @NotBlank String tenantId, @Header(EXECUTOR_HEADER) @NotBlank String executor) {
+    public Mono<HttpResponse<Void>> controlDeactivate(@PathVariable UUID id, @Header(TENANT_HEADER) @NotBlank String tenantId, @Header(EXECUTOR_HEADER) @NotBlank String executor, @Header(ROLE_HEADER) @Nullable String role) {
         log.info("[ACTION: CONTROL_USER] [EXECUTOR: {}] deactivate for ID: {}", executor, id);
 
-        return controlUserUseCase.execute(id, UUID.fromString(tenantId), ControlUserUseCase.Action.DEACTIVATE).thenReturn(HttpResponse.noContent());
+        return controlUserUseCase.execute(id, UUID.fromString(tenantId), role, ControlUserUseCase.Action.DEACTIVATE).thenReturn(HttpResponse.noContent());
     }
 }
