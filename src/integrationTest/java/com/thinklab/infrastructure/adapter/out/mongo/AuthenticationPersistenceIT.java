@@ -1,5 +1,7 @@
 package com.thinklab.infrastructure.adapter.out.mongo;
 
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import com.thinklab.kit.test.Containers;
 import com.mongodb.reactivestreams.client.MongoClient;
 import com.thinklab.domain.model.RefreshTokenRecord;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.TestInstance;
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -27,6 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -99,9 +103,9 @@ class AuthenticationPersistenceIT implements TestPropertyProvider {
         users.updateBasicInfo(ada.getId(), "Ada King", UserRole.VIEWER).block();
 
         assertEquals(Set.of(ada.getId(), other.getId()),
-                users.findAllByOrganisationId(organisation, null).map(User::getId).collect(Collectors.toSet()).block());
+                users.findAllByOrganisationId(organisation, null, PageRequest.first()).flatMapIterable(Page::items).map(User::getId).collect(Collectors.toSet()).block());
         assertEquals(List.of(other.getId()),
-                users.findAllByOrganisationId(organisation, UserStatus.ACTIVE).map(User::getId).collectList().block());
+                users.findAllByOrganisationId(organisation, UserStatus.ACTIVE, PageRequest.first()).flatMapIterable(Page::items).map(User::getId).collectList().block());
         User updated = users.findById(ada.getId(), organisation).block();
         assertEquals("Ada King", updated.getFullName());
         assertEquals(UserRole.VIEWER, updated.getRole());
@@ -179,5 +183,21 @@ class AuthenticationPersistenceIT implements TestPropertyProvider {
         assertTrue(hasIndex("users", new Document("organisationId", 1).append("status", 1), false), () -> "users: " + indexes("users"));
         assertTrue(hasIndex("refresh_tokens", new Document("tokenHash", 1), true), () -> "refresh_tokens: " + indexes("refresh_tokens"));
         assertTrue(hasIndex("revoked_sessions", new Document("sessionId", 1), true), () -> "revoked_sessions: " + indexes("revoked_sessions"));
+    }
+
+    @Test
+    @DisplayName("the list comes in parts, newest first: what is created in between repeats nothing and leaves nothing out")
+    void usersInParts() {
+        UUID organisation = UUID.randomUUID();
+        List<UUID> stored = Flux.range(0, 5).delayElements(Duration.ofMillis(5)).concatMap(i -> users.create(User.createNew(UUID.randomUUID(), organisation, "Ada", UUID.randomUUID() + "@thinklab.com", UserRole.VIEWER))).map(User::getId).collectList().block();
+
+        Page<User> first = users.findAllByOrganisationId(organisation, null, PageRequest.of(2, null)).block();
+        users.create(User.createNew(UUID.randomUUID(), organisation, "Ada", UUID.randomUUID() + "@thinklab.com", UserRole.VIEWER)).block();
+        Page<User> second = users.findAllByOrganisationId(organisation, null, PageRequest.of(2, first.next())).block();
+        Page<User> last = users.findAllByOrganisationId(organisation, null, PageRequest.of(2, second.next())).block();
+
+        List<UUID> read = Stream.of(first, second, last).flatMap(part -> part.items().stream()).map(User::getId).toList();
+        assertEquals(stored.reversed(), read);
+        assertNull(last.next());
     }
 }

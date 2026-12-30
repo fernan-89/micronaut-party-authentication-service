@@ -4,11 +4,13 @@ import com.thinklab.application.dto.response.UserResponse;
 import com.thinklab.application.mapper.UserMapper;
 import com.thinklab.domain.model.User.UserStatus;
 import com.thinklab.domain.repository.UserRepository;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import io.micronaut.core.annotation.Nullable;
 import jakarta.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.util.UUID;
 
@@ -28,10 +30,10 @@ public class RetrieveUsersUseCase {
         this.userRepository = userRepository;
     }
 
-    public Flux<UserResponse> execute(UUID organisationId, @Nullable UserStatus status) {
+    public Mono<Page<UserResponse>> execute(UUID organisationId, @Nullable UserStatus status, PageRequest part) {
         log.info("[USE CASE] Retrieving users for organisation: {} status: {}", organisationId, status);
 
-        return userRepository.findAllByOrganisationId(organisationId, status)
-                .map(UserMapper::toResponse);
+        return userRepository.findAllByOrganisationId(organisationId, status, part)
+                .map(page -> page.map(UserMapper::toResponse));
     }
 }

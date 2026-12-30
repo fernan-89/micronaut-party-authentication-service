@@ -12,6 +12,10 @@ import com.thinklab.domain.exception.InvalidUserStatusException;
 import com.thinklab.domain.exception.UserNotFoundException;
 import com.thinklab.domain.model.User.UserRole;
 import com.thinklab.domain.model.User.UserStatus;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
+import io.micronaut.http.HttpRequest;
+import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +24,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
@@ -120,17 +123,17 @@ class UserControllerTest {
     @Test
     @DisplayName("retrieveAll scopes by tenant with and without a status filter")
     void retrieveAll() {
-        when(retrieveUsersUseCase.execute(organisationId, UserStatus.ACTIVE)).thenReturn(Flux.just(sample));
-        when(retrieveUsersUseCase.execute(organisationId, null)).thenReturn(Flux.just(sample, sample));
+        when(retrieveUsersUseCase.execute(organisationId, UserStatus.ACTIVE, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(sample), null)));
+        when(retrieveUsersUseCase.execute(organisationId, null, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(sample, sample), null)));
 
-        StepVerifier.create(controller.retrieveAll(organisationId.toString(), UserStatus.ACTIVE)).expectNext(List.of(sample)).verifyComplete();
-        StepVerifier.create(controller.retrieveAll(organisationId.toString(), null)).assertNext(list -> assertEquals(2, list.size())).verifyComplete();
+        StepVerifier.create(controller.retrieveAll(HttpRequest.GET("/"), organisationId.toString(), UserStatus.ACTIVE, null, null).map(HttpResponse::body)).expectNext(List.of(sample)).verifyComplete();
+        StepVerifier.create(controller.retrieveAll(HttpRequest.GET("/"), organisationId.toString(), null, null, null).map(HttpResponse::body)).assertNext(list -> assertEquals(2, list.size())).verifyComplete();
     }
 
     @Test
     @DisplayName("retrieveAll rejects a malformed tenant header")
     void retrieveAllMalformedTenant() {
-        StepVerifier.create(controller.retrieveAll("nope", null)).expectError(IllegalArgumentException.class).verify();
+        StepVerifier.create(controller.retrieveAll(HttpRequest.GET("/"), "nope", null, null, null).map(HttpResponse::body)).expectError(IllegalArgumentException.class).verify();
     }
 
     @Test

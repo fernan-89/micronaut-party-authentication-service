@@ -61,7 +61,7 @@ With the security on, the role is the one of the bearer token, never one the cli
 |---|---|
 | initiate | `POST /party-authentication/v1/initiate` |
 | retrieve (single) | `GET /party-authentication/v1/{id}/retrieve` |
-| retrieve (collection, optional `status`) | `GET /party-authentication/v1/retrieve` |
+| retrieve (collection, optional `status`) | `GET /party-authentication/v1/retrieve`: comes in parts, newest first, 100 at a time and at most 500 with `limit`, the address of the next one in the `Link` header (kit ADR-018) |
 | update | `PUT /party-authentication/v1/{id}/update` |
 | control/activate, suspend, deactivate | `PUT /party-authentication/v1/{id}/control/{action}` |
 
