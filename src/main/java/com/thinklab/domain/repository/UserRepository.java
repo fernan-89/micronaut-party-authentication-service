@@ -3,6 +3,8 @@ package com.thinklab.domain.repository;
 import com.thinklab.domain.model.User;
 import com.thinklab.domain.model.User.UserRole;
 import com.thinklab.domain.model.User.UserStatus;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -29,12 +31,13 @@ public interface UserRepository {
 
     /**
      * Tenant-scoped listing of all Users belonging to a given Organisation.
+     * One part of the list, newest first.
      *
      * @param organisationId The UUID v4 of the parent Organisation (tenant boundary).
      * @param status         Optional status filter; {@code null} returns Users in any status.
      * @return A {@link Flux} emitting the matching User aggregates.
      */
-    Flux<User> findAllByOrganisationId(UUID organisationId, UserStatus status);
+    Mono<Page<User>> findAllByOrganisationId(UUID organisationId, UserStatus status, PageRequest part);
 
     Mono<Void> updateStatus(UUID id, UserStatus status);
 

@@ -10,20 +10,21 @@ import com.thinklab.domain.model.User.UserRole;
 import com.thinklab.domain.model.User.UserStatus;
 import com.thinklab.domain.repository.UserRepository;
 import com.thinklab.kit.domain.HashServicePort;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -101,9 +102,9 @@ class UserUseCaseTest {
     @Test
     void testRetrieveUsersUseCase() {
         RetrieveUsersUseCase useCase = new RetrieveUsersUseCase(userRepository);
-        when(userRepository.findAllByOrganisationId(organisationId, null)).thenReturn(Flux.just(user));
+        when(userRepository.findAllByOrganisationId(organisationId, null, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(user), null)));
 
-        StepVerifier.create(useCase.execute(organisationId, null))
+        StepVerifier.create(useCase.execute(organisationId, null, PageRequest.first()).flatMapIterable(Page::items))
                 .assertNext(res -> assertEquals("Ada Lovelace", res.fullName()))
                 .verifyComplete();
     }

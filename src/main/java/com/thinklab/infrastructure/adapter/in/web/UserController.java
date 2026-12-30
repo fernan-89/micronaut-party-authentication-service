@@ -9,7 +9,10 @@ import com.thinklab.application.usecase.RetrieveUserUseCase;
 import com.thinklab.application.usecase.RetrieveUsersUseCase;
 import com.thinklab.application.usecase.UpdateUserUseCase;
 import com.thinklab.domain.model.User.UserStatus;
+import com.thinklab.kit.page.PageRequest;
+import com.thinklab.kit.web.PageResponse;
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.annotation.Body;
 import io.micronaut.http.annotation.Controller;
@@ -91,15 +94,21 @@ public class UserController {
         return retrieveUserUseCase.execute(id, UUID.fromString(tenantId)).map(HttpResponse::ok);
     }
 
-    /** Behavior Qualifier: {@code retrieve} (collection). Lists Users scoped to a tenant. */
+    /**
+     * Behavior Qualifier: {@code retrieve} (collection). Lists Users scoped to a tenant. Newest first, {@code limit} at a time (100, at most
+     * 500), with the next part in the {@code Link} header (kit ADR-018).
+     */
     @Get("/retrieve")
-    public Mono<List<UserResponse>> retrieveAll(
+    public Mono<HttpResponse<List<UserResponse>>> retrieveAll(
+            HttpRequest<?> request,
             @Header(TENANT_HEADER) @NotBlank String tenantId,
-            @QueryValue @Nullable UserStatus status
+            @QueryValue @Nullable UserStatus status,
+            @QueryValue @Nullable Integer limit,
+            @QueryValue @Nullable String cursor
     ) {
         log.info("[ACTION: RETRIEVE_USERS] Received request to list users for organisation: {} status: {}", tenantId, status);
 
-        return Mono.defer(() -> retrieveUsersUseCase.execute(UUID.fromString(tenantId), status).collectList());
+        return Mono.defer(() -> retrieveUsersUseCase.execute(UUID.fromString(tenantId), status, PageRequest.of(limit, cursor))).map(page -> PageResponse.of(request, page));
     }
 
     /** Behavior Qualifier: {@code update}. Updates basic User info. */

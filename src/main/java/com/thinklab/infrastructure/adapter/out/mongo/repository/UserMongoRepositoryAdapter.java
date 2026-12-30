@@ -1,18 +1,27 @@
 package com.thinklab.infrastructure.adapter.out.mongo.repository;
 
+import com.mongodb.client.model.Filters;
 import com.thinklab.domain.exception.UserNotFoundException;
 import com.thinklab.domain.model.User;
 import com.thinklab.domain.model.User.UserRole;
 import com.thinklab.domain.model.User.UserStatus;
 import com.thinklab.domain.repository.UserRepository;
 import com.thinklab.infrastructure.adapter.out.mongo.entity.UserEntity;
+import com.thinklab.kit.data.ListOrder;
+import com.thinklab.kit.data.MongoPages;
+import com.thinklab.kit.data.ServiceDatabase;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import io.micronaut.core.annotation.Nullable;
 import jakarta.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
-import reactor.core.publisher.Flux;
+import org.bson.Document;
+import org.bson.conversions.Bson;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -27,10 +36,15 @@ import java.util.UUID;
 @Singleton
 public class UserMongoRepositoryAdapter implements UserRepository {
 
-    private final UserMongoRepository repository;
+    static final String COLLECTION_NAME = "users";
+    static final ListOrder<Document> NEWEST_FIRST = ListOrder.newestFirst("createdAt");
 
-    public UserMongoRepositoryAdapter(UserMongoRepository repository) {
+    private final UserMongoRepository repository;
+    private final ServiceDatabase database;
+
+    public UserMongoRepositoryAdapter(UserMongoRepository repository, ServiceDatabase database) {
         this.repository = Objects.requireNonNull(repository, "Infrastructure constraint violated: UserMongoRepository cannot be null.");
+        this.database = Objects.requireNonNull(database, "Infrastructure constraint violated: ServiceDatabase cannot be null.");
     }
 
     @Override
@@ -54,14 +68,17 @@ public class UserMongoRepositoryAdapter implements UserRepository {
     }
 
     @Override
-    public Flux<User> findAllByOrganisationId(UUID organisationId, @Nullable UserStatus status) {
+    public Mono<Page<User>> findAllByOrganisationId(UUID organisationId, @Nullable UserStatus status, PageRequest part) {
         Objects.requireNonNull(organisationId, "Infrastructure constraint violated: Organisation ID is mandatory.");
 
-        Flux<UserEntity> source = status != null
-                ? repository.findByOrganisationIdAndStatus(organisationId, status)
-                : repository.findByOrganisationId(organisationId);
+        List<Bson> filters = new ArrayList<>();
+        filters.add(Filters.eq("organisationId", organisationId));
+        if (status != null) {
+            filters.add(Filters.eq("status", status.name()));
+        }
 
-        return source.map(UserEntity::toDomain);
+        return MongoPages.readMapped(database.collection(COLLECTION_NAME), Filters.and(filters), NEWEST_FIRST, part, repository::findByIdIn, UserEntity::id)
+                .map(page -> page.map(UserEntity::toDomain));
     }
 
     @Override

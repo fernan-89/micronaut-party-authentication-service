@@ -17,6 +17,7 @@ import com.thinklab.infrastructure.adapter.out.mongo.repository.CredentialReposi
 import com.thinklab.infrastructure.adapter.out.mongo.repository.UserMongoRepository;
 import com.thinklab.infrastructure.adapter.out.mongo.repository.UserMongoRepositoryAdapter;
 import com.thinklab.infrastructure.adapter.out.mongo.entity.UserEntity;
+import com.thinklab.kit.data.ServiceDatabase;
 import com.thinklab.kit.web.GlobalExceptionHandler;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
@@ -36,8 +37,11 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -89,7 +93,7 @@ class CredentialAdaptersTest {
     @DisplayName("the user adapter finds a user by organisation and email and null-checks its arguments")
     void userLookup() {
         UserMongoRepository repository = mock(UserMongoRepository.class);
-        UserMongoRepositoryAdapter adapter = new UserMongoRepositoryAdapter(repository);
+        UserMongoRepositoryAdapter adapter = new UserMongoRepositoryAdapter(repository, mock(ServiceDatabase.class));
         UserEntity entity = UserEntity.fromDomain(User.createNew(ID, ID, "Ada", "ada@x.com", UserRole.ADMIN));
         when(repository.findByOrganisationIdAndEmail(ID, "ada@x.com")).thenReturn(Mono.just(entity));
 

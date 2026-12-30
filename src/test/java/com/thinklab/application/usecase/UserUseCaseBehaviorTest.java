@@ -9,6 +9,8 @@ import com.thinklab.domain.model.User.UserRole;
 import com.thinklab.domain.model.User.UserStatus;
 import com.thinklab.domain.repository.UserRepository;
 import com.thinklab.kit.domain.HashServicePort;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,10 +18,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -103,9 +105,9 @@ class UserUseCaseBehaviorTest {
     @Test
     @DisplayName("Retrieve collection: forwards the status filter")
     void retrieveCollectionWithStatus() {
-        when(userRepository.findAllByOrganisationId(organisationId, UserStatus.ACTIVE)).thenReturn(Flux.just(user, user));
+        when(userRepository.findAllByOrganisationId(organisationId, UserStatus.ACTIVE, PageRequest.first())).thenReturn(Mono.just(new Page<>(List.of(user, user), null)));
 
-        StepVerifier.create(new RetrieveUsersUseCase(userRepository).execute(organisationId, UserStatus.ACTIVE))
+        StepVerifier.create(new RetrieveUsersUseCase(userRepository).execute(organisationId, UserStatus.ACTIVE, PageRequest.first()).flatMapIterable(Page::items))
                 .expectNextCount(2)
                 .verifyComplete();
     }
