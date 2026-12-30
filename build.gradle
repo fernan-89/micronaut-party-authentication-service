@@ -8,4 +8,7 @@ version = '0.1.0-SNAPSHOT'
 
 dependencies {
     implementation 'org.bouncycastle:bcprov-jdk18on:1.85'
+
+    // To read, in a test, what the service writes in its log.
+    integrationTestImplementation 'ch.qos.logback:logback-classic'
 }

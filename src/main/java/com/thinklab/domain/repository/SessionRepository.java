@@ -6,6 +6,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.UUID;
 
 /** Outbound port: refresh tokens and revoked sessions. */
@@ -24,7 +25,10 @@ public interface SessionRepository {
 
     Mono<Boolean> isSessionRevoked(String sessionId);
 
-    /** The distinct session ids that were issued to the user. */
+    /** Which of these sessions were revoked. */
+    Flux<String> findRevokedAmong(Collection<String> sessionIds);
+
+    /** The distinct session ids that were issued to the user: those of their sign-ins and those of their access keys (ADR-025). */
     Flux<String> findSessionIdsByUserId(UUID userId);
 
     /** Sessions revoked at or after the given instant. */
