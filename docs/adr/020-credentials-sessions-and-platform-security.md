@@ -37,5 +37,5 @@ require real authentication before any API is exposed.
   rule set in one place.
 - Negative: a shared symmetric secret means any service could mint tokens (acceptable inside the trust boundary;
   revisit with asymmetric keys and a gateway). The first administrator must be bootstrapped with an operator-minted
-  `SERVICE` token (see `thinklab-platform/scripts/e2e/secured-smoke.ps1`). Token revocation and refresh are not
+  `SERVICE` token (see `thinklab-platform/scripts/e2e/secured-smoke.sh`). Token revocation and refresh are not
   implemented yet; tokens simply expire.
