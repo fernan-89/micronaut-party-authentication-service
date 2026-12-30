@@ -90,7 +90,7 @@ thinklab:
   # ----------------------------------------------------------------------------------------------
   # Event backbone (thinklab-service-kit ADR-003): publishes thinklab.party-authentication.user.initiated
   # via the outbox on every new User. Off by default; set THINKLAB_EVENTS_ENABLED=true and run NATS
-  # JetStream locally to exercise it (see thinklab-platform/scripts/e2e/events-smoke.ps1).
+  # JetStream locally to exercise it (see thinklab-platform/scripts/e2e/events-smoke.sh).
   # ----------------------------------------------------------------------------------------------
   events:
     enabled: ${THINKLAB_EVENTS_ENABLED:false}
