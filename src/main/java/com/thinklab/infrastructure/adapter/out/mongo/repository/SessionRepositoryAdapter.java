@@ -12,6 +12,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -21,10 +22,12 @@ public class SessionRepositoryAdapter implements SessionRepository {
 
     private final RefreshTokenMongoRepository refreshTokens;
     private final RevokedSessionMongoRepository revokedSessions;
+    private final AccessKeyMongoRepository accessKeys;
 
-    public SessionRepositoryAdapter(RefreshTokenMongoRepository refreshTokens, RevokedSessionMongoRepository revokedSessions) {
+    public SessionRepositoryAdapter(RefreshTokenMongoRepository refreshTokens, RevokedSessionMongoRepository revokedSessions, AccessKeyMongoRepository accessKeys) {
         this.refreshTokens = Objects.requireNonNull(refreshTokens, "Infrastructure constraint violated: RefreshTokenMongoRepository cannot be null.");
         this.revokedSessions = Objects.requireNonNull(revokedSessions, "Infrastructure constraint violated: RevokedSessionMongoRepository cannot be null.");
+        this.accessKeys = Objects.requireNonNull(accessKeys, "Infrastructure constraint violated: AccessKeyMongoRepository cannot be null.");
     }
 
     @Override
@@ -82,7 +85,13 @@ public class SessionRepositoryAdapter implements SessionRepository {
     @Override
     public Flux<String> findSessionIdsByUserId(UUID userId) {
         Objects.requireNonNull(userId, "Infrastructure constraint violated: User ID is mandatory.");
-        return refreshTokens.findByUserId(userId).map(RefreshTokenEntity::sessionId).distinct();
+        return refreshTokens.findByUserId(userId).map(RefreshTokenEntity::sessionId).distinct()
+                .concatWith(accessKeys.findByUserId(userId).map(key -> key.toDomain().sessionId()));
+    }
+
+    @Override
+    public Flux<String> findRevokedAmong(Collection<String> sessionIds) {
+        return sessionIds.isEmpty() ? Flux.empty() : revokedSessions.findBySessionIdIn(sessionIds).map(RevokedSessionEntity::sessionId);
     }
 
     @Override

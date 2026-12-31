@@ -131,11 +131,23 @@ This service is the platform's sole token **issuer** (every other service only v
 | `POST /party-authentication/v1/token/service` | Client-credentials token for service-to-service calls — internal only, denied at the platform gateway |
 | `GET /party-authentication/v1/.well-known/jwks.json` | This service's public signing key(s), for every verifier |
 
+## Access keys (ADR-025)
+
+A key a person creates so that a program of theirs, such as an assistant, reads the platform in their name. It only reads and lasts 90 days.
+
+| Route | Purpose |
+|---|---|
+| `POST /party-authentication/v1/access-key/initiate` | Creates a key of the caller: `{name}` → `{id, name, accessKey, createdAt, expiresAt}`. The only answer that shows the key; not for a `REQUESTER` |
+| `GET /party-authentication/v1/access-key/retrieve` | The caller's keys, in parts, each `ACTIVE`, `EXPIRED` or `REVOKED`; an administrator asks for those of anyone with `userId` |
+| `GET /party-authentication/v1/access-key/{id}/retrieve` | One of them |
+| `PUT /party-authentication/v1/access-key/{id}/control/revoke` | Cancels it, and the tokens it yielded; the owner or an administrator |
+| `POST /party-authentication/v1/token/access-key` | Exchanges `{accessKey}` for an access token of ten minutes with the role `VIEWER` - internal only, denied at the platform gateway |
+
 ## Architecture Decision Records
 
 `docs/adr/`: 001 hexagonal reactive stack · 005 UUID identity sovereignty · 013 BIAN service domain
 conventions · 016 party authentication domain model · 020 credentials, sessions and platform security ·
-021 asymmetric tokens, refresh rotation and session revocation.
+021 asymmetric tokens, refresh rotation and session revocation · 025 access keys that only read.
 
 ### Automated Tests
 

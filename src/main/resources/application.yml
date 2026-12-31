@@ -84,6 +84,7 @@ thinklab:
       thinklab-it-vendor-registry-service: ${THINKLAB_CLIENT_SECRET:}
       thinklab-notification-dispatch-service: ${THINKLAB_CLIENT_SECRET:}
       thinklab-party-reference-data-directory-service: ${THINKLAB_CLIENT_SECRET:}
+      thinklab-platform-mcp-service: ${THINKLAB_CLIENT_SECRET:}
       thinklab-site-reference-data-directory-service: ${THINKLAB_CLIENT_SECRET:}
       thinklab-subscription-billing-service: ${THINKLAB_CLIENT_SECRET:}
       thinklab-workflow-approval-service: ${THINKLAB_CLIENT_SECRET:}

@@ -1838,6 +1838,377 @@
           }
         }
       ]
+    },
+    {
+      "name": "07. Access Keys (ADR-025)",
+      "item": [
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('The key says what it is', () => pm.expect(body.accessKey).to.match(/^tlk_[A-Za-z0-9_-]{43}$/));",
+                  "pm.test('It lasts 90 days', () => pm.expect(Date.parse(body.expiresAt) - Date.parse(body.createdAt)).to.eql(90 * 24 * 3600 * 1000));",
+                  "pm.test('Nobody on the way stores it', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));",
+                  "pm.collectionVariables.set('accessKeyId', body.id);",
+                  "pm.collectionVariables.set('accessKey', body.accessKey);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "01. Access Key: Create One Of My Own (201, shown once)",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              },
+              {
+                "key": "X-Executor",
+                "value": "{{illegalTransitionUserId}}"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "party-authentication",
+                "v1",
+                "access-key",
+                "initiate"
+              ],
+              "raw": "{{base_url}}/party-authentication/v1/access-key/initiate"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"laptop\"}"
+            }
+          }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error_code is ERR-VALIDATION-00400', () => pm.expect(pm.response.json().error_code).to.eql('ERR-VALIDATION-00400'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "02. Access Key: Blank Name (400)",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              },
+              {
+                "key": "X-Executor",
+                "value": "{{illegalTransitionUserId}}"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "party-authentication",
+                "v1",
+                "access-key",
+                "initiate"
+              ],
+              "raw": "{{base_url}}/party-authentication/v1/access-key/initiate"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \" \"}"
+            }
+          }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('It is active, and does not show the key or its hash', () => { pm.expect(pm.response.json().status).to.eql('ACTIVE'); pm.expect(pm.response.text()).to.not.match(/tlk_|hash/i); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "03. Access Key: Read It (200, without the key)",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              },
+              {
+                "key": "X-Executor",
+                "value": "{{illegalTransitionUserId}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "party-authentication",
+                "v1",
+                "access-key",
+                "{{accessKeyId}}",
+                "retrieve"
+              ],
+              "raw": "{{base_url}}/party-authentication/v1/access-key/{{accessKeyId}}/retrieve"
+            }
+          }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('It is there', () => pm.expect(pm.response.json().map(key => key.id)).to.include(pm.collectionVariables.get('accessKeyId')));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "04. Access Key: List Mine (200)",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              },
+              {
+                "key": "X-Executor",
+                "value": "{{illegalTransitionUserId}}"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "party-authentication",
+                "v1",
+                "access-key",
+                "retrieve"
+              ],
+              "raw": "{{base_url}}/party-authentication/v1/access-key/retrieve"
+            }
+          }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('error_code is ERR-USR-00404', () => pm.expect(pm.response.json().error_code).to.eql('ERR-USR-00404'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "05. Access Key: Another Person Does Not Find It (404)",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              },
+              {
+                "key": "X-Executor",
+                "value": "{{userId}}"
+              },
+              {
+                "key": "X-Role",
+                "value": "OPERATOR"
+              }
+            ],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "party-authentication",
+                "v1",
+                "access-key",
+                "{{accessKeyId}}",
+                "retrieve"
+              ],
+              "raw": "{{base_url}}/party-authentication/v1/access-key/{{accessKeyId}}/retrieve"
+            }
+          }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const claims = JSON.parse(atob(pm.response.json().accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));",
+                  "pm.test('It is of the owner, only reads, and ends with the key', () => { pm.expect(claims.role).to.eql('VIEWER'); pm.expect(claims.sub).to.eql(pm.environment.get('illegalTransitionUserId')); pm.expect(claims.sid).to.eql(pm.collectionVariables.get('accessKeyId')); });",
+                  "pm.test('There is no refresh token', () => pm.expect(pm.response.json().refreshToken).to.be.undefined);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "06. Access Key: Exchange It For A Token That Only Reads (200)",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "party-authentication",
+                "v1",
+                "token",
+                "access-key"
+              ],
+              "raw": "{{base_url}}/party-authentication/v1/token/access-key"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"accessKey\": \"{{accessKey}}\"}"
+            }
+          }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "07. Access Key: Cancel It (204)",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Tenant-Id",
+                "value": "{{organisationId}}"
+              },
+              {
+                "key": "X-Executor",
+                "value": "{{illegalTransitionUserId}}"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "party-authentication",
+                "v1",
+                "access-key",
+                "{{accessKeyId}}",
+                "control",
+                "revoke"
+              ],
+              "raw": "{{base_url}}/party-authentication/v1/access-key/{{accessKeyId}}/control/revoke"
+            }
+          }
+        },
+        {
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error_code is ERR-USR-00401', () => pm.expect(pm.response.json().error_code).to.eql('ERR-USR-00401'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "name": "08. Access Key: Cancelled, It Yields Nothing (401)",
+          "request": {
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "party-authentication",
+                "v1",
+                "token",
+                "access-key"
+              ],
+              "raw": "{{base_url}}/party-authentication/v1/token/access-key"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"accessKey\": \"{{accessKey}}\"}"
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [

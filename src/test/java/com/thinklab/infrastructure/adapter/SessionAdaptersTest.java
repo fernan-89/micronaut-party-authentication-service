@@ -13,8 +13,10 @@ import com.thinklab.application.usecase.RevokeUserSessionsUseCase;
 import com.thinklab.domain.exception.InvalidCredentialsException;
 import com.thinklab.domain.model.RefreshTokenRecord;
 import com.thinklab.infrastructure.adapter.in.web.SessionController;
+import com.thinklab.infrastructure.adapter.out.mongo.entity.AccessKeyEntity;
 import com.thinklab.infrastructure.adapter.out.mongo.entity.RefreshTokenEntity;
 import com.thinklab.infrastructure.adapter.out.mongo.entity.RevokedSessionEntity;
+import com.thinklab.infrastructure.adapter.out.mongo.repository.AccessKeyMongoRepository;
 import com.thinklab.infrastructure.adapter.out.mongo.repository.RefreshTokenMongoRepository;
 import com.thinklab.infrastructure.adapter.out.mongo.repository.RevokedSessionMongoRepository;
 import com.thinklab.infrastructure.adapter.out.mongo.repository.SessionRepositoryAdapter;
@@ -57,7 +59,8 @@ class SessionAdaptersTest {
 
     private final RefreshTokenMongoRepository tokens = mock(RefreshTokenMongoRepository.class);
     private final RevokedSessionMongoRepository revoked = mock(RevokedSessionMongoRepository.class);
-    private final SessionRepositoryAdapter adapter = new SessionRepositoryAdapter(tokens, revoked);
+    private final AccessKeyMongoRepository keys = mock(AccessKeyMongoRepository.class);
+    private final SessionRepositoryAdapter adapter = new SessionRepositoryAdapter(tokens, revoked, keys);
 
     private RefreshTokenEntity entity(boolean used) {
         return new RefreshTokenEntity(ENTITY_ID, "hash", ID, ID, "sess", NOW.plusSeconds(60), used, 1L);
@@ -151,18 +154,30 @@ class SessionAdaptersTest {
     }
 
     @Test
-    @DisplayName("a user's session ids are distinct")
+    @DisplayName("a user's session ids are distinct, and their access keys count as sessions")
     void sessionIds() {
         when(tokens.findByUserId(ID)).thenReturn(Flux.just(entity(false), entity(true)));
+        when(keys.findByUserId(ID)).thenReturn(Flux.just(new AccessKeyEntity(ENTITY_ID, "laptop", "hash", ID, ID, NOW, NOW)));
 
-        StepVerifier.create(adapter.findSessionIdsByUserId(ID)).expectNext("sess").verifyComplete();
+        StepVerifier.create(adapter.findSessionIdsByUserId(ID)).expectNext("sess", ENTITY_ID.toString()).verifyComplete();
+    }
+
+    @Test
+    @DisplayName("the revoked ones among some sessions, without asking the database about none")
+    void revokedAmong() {
+        when(revoked.findBySessionIdIn(List.of("a", "b"))).thenReturn(Flux.just(RevokedSessionEntity.of("b", NOW)));
+
+        StepVerifier.create(adapter.findRevokedAmong(List.of("a", "b"))).expectNext("b").verifyComplete();
+        StepVerifier.create(adapter.findRevokedAmong(List.of())).verifyComplete();
+        verify(revoked).findBySessionIdIn(any());
     }
 
     @Test
     @DisplayName("the adapter null-checks every argument")
     void guards() {
-        assertThrows(NullPointerException.class, () -> new SessionRepositoryAdapter(null, revoked));
-        assertThrows(NullPointerException.class, () -> new SessionRepositoryAdapter(tokens, null));
+        assertThrows(NullPointerException.class, () -> new SessionRepositoryAdapter(null, revoked, keys));
+        assertThrows(NullPointerException.class, () -> new SessionRepositoryAdapter(tokens, null, keys));
+        assertThrows(NullPointerException.class, () -> new SessionRepositoryAdapter(tokens, revoked, null));
         assertThrows(NullPointerException.class, () -> adapter.saveRefreshToken(null));
         assertThrows(NullPointerException.class, () -> adapter.findRefreshToken(null));
         assertThrows(NullPointerException.class, () -> adapter.markRefreshTokenUsed(null));
