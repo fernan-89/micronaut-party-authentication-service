@@ -91,6 +91,8 @@ thinklab:
       thinklab-workflow-approval-service: ${THINKLAB_CLIENT_SECRET:}
       thinklab-calendar-sla-service: ${THINKLAB_CLIENT_SECRET:}
       thinklab-file-attachment-service: ${THINKLAB_CLIENT_SECRET:}
+      thinklab-it-on-call-service: ${THINKLAB_CLIENT_SECRET:}
+      thinklab-it-vulnerability-registry-service: ${THINKLAB_CLIENT_SECRET:}
   # ----------------------------------------------------------------------------------------------
   # Event backbone (thinklab-service-kit ADR-003): publishes thinklab.party-authentication.user.initiated
   # via the outbox on every new User. Off by default; set THINKLAB_EVENTS_ENABLED=true and run NATS
